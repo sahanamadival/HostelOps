@@ -1,8 +1,8 @@
 import React, { useState, useEffect } from 'react';
-import { LogOut, PlusCircle, ClipboardList, Filter, Send, CheckCircle, Clock } from 'lucide-react';
+import { LogOut, PlusCircle, ClipboardList, Filter, Send, CheckCircle, Clock, LayoutDashboard, User, ShieldCheck } from 'lucide-react';
 import { jwtDecode } from 'jwt-decode';
 
-const API_URL = 'http://localhost:5000/api';
+const API_URL = '/api';
 
 function App() {
   const [user, setUser] = useState(null);
@@ -57,7 +57,7 @@ function App() {
         setView('login');
       }
     } else {
-      alert(data.error);
+      alert(data.error || 'Authentication Failed');
     }
   };
 
@@ -79,6 +79,8 @@ function App() {
   };
 
   const updateStatus = async (id, status) => {
+    const prevComplaints = [...complaints];
+    setComplaints(complaints.map(c => c.id === id ? { ...c, status } : c));
     const res = await fetch(`${API_URL}/complaints/${id}`, {
       method: 'PATCH',
       headers: {
@@ -87,7 +89,10 @@ function App() {
       },
       body: JSON.stringify({ status })
     });
-    if (res.ok) fetchComplaints();
+    if (!res.ok) {
+      setComplaints(prevComplaints);
+      alert('Failed to update status');
+    }
   };
 
   const handleLogout = () => {
@@ -99,88 +104,141 @@ function App() {
 
   if (!user && (view === 'login' || view === 'signup')) {
     return (
-      <div className="container flex items-center justify-center" style={{ minHeight: '100vh' }}>
-        <div className="card" style={{ width: '100%', maxWidth: '400px' }}>
-          <h1 style={{ marginBottom: '1.5rem', textAlign: 'center', color: 'var(--primary)' }}>HostelOps</h1>
-          <form onSubmit={handleAuth} className="flex flex-col gap-1">
-            {view === 'signup' && (
-              <input
-                placeholder="Full Name"
-                required
-                onChange={e => setFormData({ ...formData, name: e.target.value })}
-              />
-            )}
-            <input
-              type="email"
-              placeholder="Email"
-              required
-              onChange={e => setFormData({ ...formData, email: e.target.value })}
-            />
-            <input
-              type="password"
-              placeholder="Password"
-              required
-              onChange={e => setFormData({ ...formData, password: e.target.value })}
-            />
-            <div style={{ marginBottom: '0.5rem' }}>
-              <label style={{ fontSize: '0.875rem', fontWeight: '600', color: 'var(--text-muted)' }}>Role:</label>
-              <select
-                value={formData.role}
-                onChange={e => setFormData({ ...formData, role: e.target.value })}
-                style={{ marginTop: '0.25rem' }}
-              >
-                <option value="STUDENT">Student</option>
-                {view === 'login' && <option value="ADMIN">Admin</option>}
-              </select>
-            </div>
-            <button type="submit" className="btn-primary" style={{ marginTop: '0.5rem' }}>
-              {view === 'login' ? 'Login' : 'Sign Up'}
-            </button>
-            <p style={{ textAlign: 'center', marginTop: '1rem', fontSize: '0.875rem' }}>
-              {view === 'login' ? "Don't have an account? " : "Already have an account? "}
-              <span
-                style={{ color: 'var(--primary)', cursor: 'pointer', fontWeight: '600' }}
-                onClick={() => setView(view === 'login' ? 'signup' : 'login')}
-              >
-                {view === 'login' ? 'Register' : 'Login'}
-              </span>
+      <div className="auth-wrapper">
+        <div className="auth-sidebar">
+          <ShieldCheck size={80} style={{ marginBottom: '2rem', zIndex: 10, opacity: 0.9 }} />
+          <h1 style={{ zIndex: 10, marginBottom: '1rem', color: 'white', fontSize: '3rem' }}>HostelOps</h1>
+          <p style={{ zIndex: 10, fontSize: '1.25rem', opacity: 0.9, textAlign: 'center', maxWidth: '400px' }}>
+            The smartest way to manage, track, and resolve campus life issues.
+          </p>
+        </div>
+
+        <div className="auth-form-container">
+          <div className="auth-form">
+            <h2 style={{ marginBottom: '0.5rem', fontSize: '2rem' }}>
+              {view === 'login' ? 'Welcome Back' : 'Create Account'}
+            </h2>
+            <p className="text-muted" style={{ marginBottom: '2rem' }}>
+              {view === 'login' ? 'Enter your details to access your dashboard.' : 'Sign up to start logging complaints.'}
             </p>
-          </form>
+
+            <form onSubmit={handleAuth} className="flex flex-col gap-1">
+              {view === 'signup' && (
+                <div className="form-group">
+                  <label>Full Name</label>
+                  <input
+                    placeholder="e.g. John Doe"
+                    required
+                    onChange={e => setFormData({ ...formData, name: e.target.value })}
+                  />
+                </div>
+              )}
+
+              <div className="form-group">
+                <label>Email Address</label>
+                <input
+                  type="email"
+                  placeholder="you@university.edu"
+                  required
+                  onChange={e => setFormData({ ...formData, email: e.target.value })}
+                />
+              </div>
+
+              <div className="form-group">
+                <label>Password</label>
+                <input
+                  type="password"
+                  placeholder="••••••••"
+                  required
+                  onChange={e => setFormData({ ...formData, password: e.target.value })}
+                />
+              </div>
+
+              <div className="form-group" style={{ marginBottom: '1.5rem' }}>
+                <label>Account Type</label>
+                <select
+                  value={formData.role}
+                  onChange={e => setFormData({ ...formData, role: e.target.value })}
+                >
+                  <option value="STUDENT">Student</option>
+                  {view === 'login' && <option value="ADMIN">Administrator</option>}
+                </select>
+              </div>
+
+              <button type="submit" className="btn-primary" style={{ width: '100%', padding: '14px' }}>
+                {view === 'login' ? 'Sign In to Dashboard' : 'Register Account'}
+              </button>
+            </form>
+
+            <div className="text-center mt-4">
+              <p className="text-muted" style={{ fontSize: '0.9rem' }}>
+                {view === 'login' ? "Don't have an account? " : "Already have an account? "}
+                <span
+                  style={{ color: 'var(--primary)', cursor: 'pointer', fontWeight: '600', transition: 'color 0.2s' }}
+                  onClick={() => setView(view === 'login' ? 'signup' : 'login')}
+                  onMouseOver={(e) => e.target.style.color = 'var(--primary-hover)'}
+                  onMouseOut={(e) => e.target.style.color = 'var(--primary)'}
+                >
+                  {view === 'login' ? 'Register here' : 'Login instead'}
+                </span>
+              </p>
+            </div>
+          </div>
         </div>
       </div>
     );
   }
 
   return (
-    <div>
-      {/* Navbar */}
-      <nav style={{ background: 'white', borderBottom: '1px solid var(--border)', padding: '1rem 0' }}>
-        <div className="container flex justify-between items-center" style={{ padding: '0 2rem' }}>
-          <h2 style={{ color: 'var(--primary)', fontWeight: '800' }}>HostelOps</h2>
-          <div className="flex items-center gap-1">
-            <span style={{ fontWeight: '600', marginRight: '1rem' }}>{user?.name} ({user?.role})</span>
-            <button onClick={handleLogout} className="flex items-center gap-1" style={{ color: 'var(--danger)', background: 'none' }}>
+    <>
+      {/* Premium Glassmorphic Navbar */}
+      <nav className="navbar">
+        <div style={{ maxWidth: '1280px', margin: '0 auto', padding: '0 2rem' }} className="flex justify-between items-center">
+          <div className="brand">
+            <ShieldCheck size={28} color="var(--primary)" />
+            HostelOps
+          </div>
+
+          <div className="flex items-center gap-3">
+            <div className="flex items-center gap-1" style={{ background: 'var(--bg-main)', padding: '6px 16px', borderRadius: '50px', border: '1px solid var(--border)' }}>
+              <User size={16} className="text-muted" />
+              <span style={{ fontWeight: '600', fontSize: '0.9rem' }}>{user?.name}</span>
+              <span className="text-muted" style={{ fontSize: '0.8rem', marginLeft: '4px' }}>({user?.role})</span>
+            </div>
+
+            <button
+              onClick={handleLogout}
+              style={{ background: 'none', color: 'var(--text-muted)', display: 'flex', alignItems: 'center', gap: '6px', fontSize: '0.9rem' }}
+              onMouseOver={(e) => e.target.style.color = 'var(--danger)'}
+              onMouseOut={(e) => e.target.style.color = 'var(--text-muted)'}
+            >
               <LogOut size={18} /> Logout
             </button>
           </div>
         </div>
       </nav>
 
+      {/* Main Content Area */}
       <div className="container">
         {view === 'dashboard' ? (
           <>
-            <div className="flex justify-between items-center" style={{ marginBottom: '2rem' }}>
-              <h1>{user?.role === 'ADMIN' ? 'All Complaints' : 'My Complaints'}</h1>
+            <div className="flex justify-between items-center" style={{ marginBottom: '2.5rem' }}>
+              <h1 className="flex items-center gap-1">
+                <LayoutDashboard size={32} color="var(--primary)" />
+                {user?.role === 'ADMIN' ? 'Control Panel' : 'My Student Dashboard'}
+              </h1>
               {user?.role === 'STUDENT' && (
-                <button onClick={() => setView('submit')} className="btn-primary flex items-center gap-1">
+                <button onClick={() => setView('submit')} className="btn-primary">
                   <PlusCircle size={20} /> New Complaint
                 </button>
               )}
             </div>
 
-            <div className="card flex gap-1 items-center" style={{ marginBottom: '2rem', padding: '1rem' }}>
-              <Filter size={20} color="var(--text-muted)" />
-              <select style={{ width: '200px' }} onChange={e => setFilters({ ...filters, category: e.target.value })}>
+            <div className="filter-bar text-muted">
+              <Filter size={20} />
+              <span style={{ fontWeight: '500', marginRight: 'auto' }}>Filter Complaints:</span>
+
+              <select style={{ width: '220px', background: 'var(--bg-main)' }} onChange={e => setFilters({ ...filters, category: e.target.value })}>
                 <option value="">All Categories</option>
                 <option value="Maintenance">Maintenance</option>
                 <option value="Electricity">Electricity</option>
@@ -188,7 +246,7 @@ function App() {
                 <option value="Food">Food</option>
                 <option value="Other">Other</option>
               </select>
-              <select style={{ width: '200px' }} onChange={e => setFilters({ ...filters, status: e.target.value })}>
+              <select style={{ width: '220px', background: 'var(--bg-main)' }} onChange={e => setFilters({ ...filters, status: e.target.value })}>
                 <option value="">All Statuses</option>
                 <option value="OPEN">Open</option>
                 <option value="IN_PROGRESS">In Progress</option>
@@ -196,102 +254,145 @@ function App() {
               </select>
             </div>
 
-            <div className="flex flex-col gap-1">
+            <div className="flex flex-col gap-3">
               {complaints.map(c => (
-                <div key={c.id} className="card" style={{ padding: '1.5rem' }}>
-                  <div className="flex justify-between items-start">
-                    <div>
-                      <h3 style={{ marginBottom: '0.5rem' }}>{c.title}</h3>
-                      <p style={{ color: 'var(--text-muted)', marginBottom: '1rem' }}>{c.description}</p>
-                      <div className="flex gap-1 items-center" style={{ fontSize: '0.875rem' }}>
-                        <span className={`badge badge-${c.status.toLowerCase()}`}>{c.status}</span>
-                        <span style={{ color: 'var(--text-muted)' }}>•</span>
-                        <span style={{ fontWeight: '600' }}>{c.category}</span>
-                        <span style={{ color: 'var(--text-muted)' }}>•</span>
-                        <span className={`priority-${c.priority.toLowerCase()}`}>{c.priority} Priority</span>
+                <div key={c.id} className="complaint-card">
+                  <div className="flex justify-between" style={{ alignItems: 'flex-start' }}>
+                    <div style={{ flex: '1', paddingRight: '2rem' }}>
+                      <h3 style={{ marginBottom: '0.75rem', fontSize: '1.4rem' }}>{c.title}</h3>
+                      <p className="text-muted" style={{ marginBottom: '1.5rem', lineHeight: '1.6' }}>{c.description}</p>
+
+                      <div className="flex items-center flex-wrap" style={{ gap: '1rem' }}>
+                        <span className={`badge badge-${c.status.toLowerCase()}`}>
+                          {c.status === 'OPEN' && <Clock size={14} />}
+                          {c.status === 'IN_PROGRESS' && <Clock size={14} />}
+                          {c.status === 'RESOLVED' && <CheckCircle size={14} />}
+                          {c.status.replace('_', ' ')}
+                        </span>
+
+                        <span style={{ color: 'var(--border)' }}>|</span>
+                        <span style={{ fontWeight: '600', color: 'var(--secondary)' }}>{c.category}</span>
+                        <span style={{ color: 'var(--border)' }}>|</span>
+
+                        <span className={`priority-${c.priority.toLowerCase()}`}>
+                          {c.priority} Priority
+                        </span>
                       </div>
                     </div>
+
                     {user?.role === 'ADMIN' && c.status !== 'RESOLVED' && (
-                      <div className="flex flex-col gap-1">
+                      <div className="flex flex-col gap-1" style={{ minWidth: '160px' }}>
+                        {c.status === 'OPEN' && (
+                          <button
+                            onClick={() => updateStatus(c.id, 'IN_PROGRESS')}
+                            className="btn-outline"
+                            style={{ fontSize: '0.85rem' }}
+                          >
+                            Mark In Progress
+                          </button>
+                        )}
                         <button
-                          onClick={() => updateStatus(c.id, c.status === 'OPEN' ? 'IN_PROGRESS' : 'RESOLVED')}
+                          onClick={() => updateStatus(c.id, 'RESOLVED')}
                           className="btn-primary"
-                          style={{ padding: '8px 16px', fontSize: '0.875rem' }}
+                          style={{ fontSize: '0.85rem', background: 'var(--success)', boxShadow: 'none' }}
                         >
-                          {c.status === 'OPEN' ? 'Mark In Progress' : 'Mark Resolved'}
+                          Mark Resolved
                         </button>
                       </div>
                     )}
                   </div>
+
                   {user?.role === 'ADMIN' && (
-                    <div style={{ marginTop: '1rem', paddingTop: '1rem', borderTop: '1px solid var(--border)', fontSize: '0.875rem', color: 'var(--text-muted)' }}>
-                      Student: {c.student.name} ({c.student.email})
+                    <div style={{
+                      marginTop: '1.5rem',
+                      paddingTop: '1rem',
+                      borderTop: '1px dashed var(--border)',
+                      fontSize: '0.9rem'
+                    }}>
+                      <span className="text-muted">Reported by: </span>
+                      <span style={{ fontWeight: '600' }}>{c.student.name}</span>
+                      <span className="text-muted" style={{ marginLeft: '4px' }}>({c.student.email})</span>
+                      <span className="text-muted" style={{ float: 'right' }}>
+                        {new Date(c.createdAt).toLocaleDateString()}
+                      </span>
                     </div>
                   )}
                 </div>
               ))}
+
               {complaints.length === 0 && (
-                <div style={{ textAlign: 'center', padding: '4rem', color: 'var(--text-muted)' }}>
-                  <ClipboardList size={48} style={{ marginBottom: '1rem', opacity: 0.5 }} />
-                  <p>No complaints found.</p>
+                <div className="empty-state">
+                  <ClipboardList size={56} color="var(--border)" style={{ margin: '0 auto 1rem auto' }} />
+                  <h3 style={{ marginBottom: '0.5rem', color: 'var(--text-main)' }}>No Complaints Found</h3>
+                  <p className="text-muted">Everything seems to be running smoothly.</p>
                 </div>
               )}
             </div>
           </>
         ) : (
-          <div style={{ maxWidth: '600px', margin: '0 auto' }}>
-            <button onClick={() => setView('dashboard')} style={{ marginBottom: '1rem', background: 'none', color: 'var(--primary)' }}>
+          <div style={{ maxWidth: '640px', margin: '0 auto' }}>
+            <button
+              onClick={() => setView('dashboard')}
+              style={{ background: 'none', color: 'var(--text-muted)', marginBottom: '1.5rem', display: 'flex', gap: '0.5rem', alignItems: 'center' }}
+            >
               ← Back to Dashboard
             </button>
             <div className="card">
-              <h2 style={{ marginBottom: '1.5rem' }}>Submit New Complaint</h2>
-              <form onSubmit={handleSubmitComplaint} className="flex flex-col gap-1">
-                <div>
-                  <label style={{ display: 'block', marginBottom: '0.5rem', fontWeight: '600' }}>Subject</label>
+              <h2 style={{ marginBottom: '0.5rem', fontSize: '2rem' }}>Log a Complaint</h2>
+              <p className="text-muted" style={{ marginBottom: '2rem' }}>Please fill out the form below detailing the issue.</p>
+
+              <form onSubmit={handleSubmitComplaint} className="flex flex-col gap-3">
+                <div className="form-group">
+                  <label>Subject Title</label>
                   <input
                     required
-                    placeholder="Brief title of the issue"
+                    placeholder="Briefly summarize the issue (e.g. Broken AC in Room 102)"
                     value={complaintForm.title}
                     onChange={e => setComplaintForm({ ...complaintForm, title: e.target.value })}
                   />
                 </div>
-                <div>
-                  <label style={{ display: 'block', marginBottom: '0.5rem', fontWeight: '600' }}>Category</label>
-                  <select value={complaintForm.category} onChange={e => setComplaintForm({ ...complaintForm, category: e.target.value })}>
-                    <option value="Maintenance">Maintenance</option>
-                    <option value="Electricity">Electricity</option>
-                    <option value="Water">Water</option>
-                    <option value="Food">Food</option>
-                    <option value="Other">Other</option>
-                  </select>
+
+                <div className="flex gap-2">
+                  <div className="form-group" style={{ flex: 1 }}>
+                    <label>Category</label>
+                    <select value={complaintForm.category} onChange={e => setComplaintForm({ ...complaintForm, category: e.target.value })}>
+                      <option value="Maintenance">Maintenance & Repairs</option>
+                      <option value="Electricity">Electricity & Power</option>
+                      <option value="Water">Plumbing & Water</option>
+                      <option value="Food">Mess & Food</option>
+                      <option value="Other">Other Issues</option>
+                    </select>
+                  </div>
+                  <div className="form-group" style={{ flex: 1 }}>
+                    <label>Urgency Level</label>
+                    <select value={complaintForm.priority} onChange={e => setComplaintForm({ ...complaintForm, priority: e.target.value })}>
+                      <option value="Low">Low - Whenever possible</option>
+                      <option value="Medium">Medium - Standard issue</option>
+                      <option value="High">High - Requires immediate attention</option>
+                    </select>
+                  </div>
                 </div>
-                <div>
-                  <label style={{ display: 'block', marginBottom: '0.5rem', fontWeight: '600' }}>Priority</label>
-                  <select value={complaintForm.priority} onChange={e => setComplaintForm({ ...complaintForm, priority: e.target.value })}>
-                    <option value="Low">Low</option>
-                    <option value="Medium">Medium</option>
-                    <option value="High">High</option>
-                  </select>
-                </div>
-                <div>
-                  <label style={{ display: 'block', marginBottom: '0.5rem', fontWeight: '600' }}>Description</label>
+
+                <div className="form-group">
+                  <label>Detailed Description</label>
                   <textarea
                     required
-                    rows="5"
-                    placeholder="Provide details about the problem..."
+                    rows="6"
+                    placeholder="Please provide all necessary details regarding the problem to help us serve you better..."
                     value={complaintForm.description}
                     onChange={e => setComplaintForm({ ...complaintForm, description: e.target.value })}
                   ></textarea>
                 </div>
-                <button type="submit" className="btn-primary flex items-center justify-center gap-1" style={{ marginTop: '1rem' }}>
-                  <Send size={18} /> Submit Complaint
+
+                <button type="submit" className="btn-primary" style={{ padding: '16px', fontSize: '1.1rem', marginTop: '1rem' }}>
+                  <Send size={20} /> Submit Complaint Ticket
                 </button>
               </form>
             </div>
           </div>
         )}
       </div>
-    </div>
+    </>
   );
 }
 
